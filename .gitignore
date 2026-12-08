@@ -1,0 +1,20 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Node / Frontend
+node_modules/
+dist/
+build/
+.next/
+
+# Python / Engine / Server
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
