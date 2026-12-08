@@ -1,0 +1,188 @@
+{
+  "tracks": [
+    {
+      "name": "Career Decision",
+      "maxSteps": 4,
+      "keywords": [
+        "job",
+        "career",
+        "offer",
+        "salary",
+        "promotion",
+        "master's",
+        "masters",
+        "grad school",
+        "degree",
+        "switch",
+        "quit",
+        "resign",
+        "role",
+        "company",
+        "internship",
+        "startup",
+        "interview",
+        "manager",
+        "industry"
+      ],
+      "dimensions": [
+        {
+          "step": 1,
+          "name": "Context & Constraints",
+          "goal": "Surface the concrete options, deadlines, and non-negotiable constraints shaping the decision.",
+          "fallbackQuestion": "What specific options are on the table right now, and what constraint feels hardest to ignore?"
+        },
+        {
+          "step": 2,
+          "name": "Core Trade-offs",
+          "goal": "Identify what the user is willing or unwilling to sacrifice across their options.",
+          "fallbackQuestion": "If you had to choose today, what feels harder to give up: immediate stability or longer-term growth?"
+        },
+        {
+          "step": 3,
+          "name": "Hidden Risk & Regret",
+          "goal": "Uncover the biggest underlying fear, downside risk, or future regret driving hesitation.",
+          "fallbackQuestion": "Looking back a year from now, which path carries the risk you would regret not testing?"
+        },
+        {
+          "step": 4,
+          "name": "Next Step",
+          "goal": "Distill the smallest reversible experiment or conversation that unlocks clarity.",
+          "fallbackQuestion": "What is one low-cost step or conversation you could have this week to test your biggest assumption?"
+        }
+      ]
+    },
+    {
+      "name": "Goal/Project Planning",
+      "maxSteps": 4,
+      "keywords": [
+        "project",
+        "goal",
+        "plan",
+        "launch",
+        "build",
+        "ship",
+        "roadmap",
+        "deadline",
+        "milestone",
+        "scope",
+        "habit",
+        "schedule",
+        "focus",
+        "finish",
+        "deliver",
+        "start",
+        "execution",
+        "time",
+        "backlog"
+      ],
+      "dimensions": [
+        {
+          "step": 1,
+          "name": "Definition of Done",
+          "goal": "Clarify the tangible outcome and why this goal matters right now.",
+          "fallbackQuestion": "When this project is finished, what concrete outcome will prove it was worth your time?"
+        },
+        {
+          "step": 2,
+          "name": "Constraints & Scope",
+          "goal": "Expose time, energy, or resource limits and where scope needs to be cut.",
+          "fallbackQuestion": "Given your real schedule this month, what part of this plan would you cut first if you had to ship in half the time?"
+        },
+        {
+          "step": 3,
+          "name": "Biggest Bottleneck",
+          "goal": "Pinpoint the single dependency, unknown, or friction point most likely to stall progress.",
+          "fallbackQuestion": "What is the one hurdle or unanswered question most likely to stall you after week one?"
+        },
+        {
+          "step": 4,
+          "name": "First Milestone",
+          "goal": "Lock in an immediate, measurable action that creates momentum within 48 hours.",
+          "fallbackQuestion": "What single action can you complete in the next 48 hours that turns this plan from an idea into motion?"
+        }
+      ]
+    },
+    {
+      "name": "Values & Trade-offs",
+      "maxSteps": 4,
+      "keywords": [
+        "value",
+        "values",
+        "ethics",
+        "priority",
+        "priorities",
+        "balance",
+        "family",
+        "burnout",
+        "meaning",
+        "purpose",
+        "conflict",
+        "guilt",
+        "boundary",
+        "boundaries",
+        "relationship",
+        "integrity",
+        "compromise",
+        "fulfillment",
+        "happiness"
+      ],
+      "dimensions": [
+        {
+          "step": 1,
+          "name": "Core Tension",
+          "goal": "Name the competing values or commitments pulling the user in opposite directions.",
+          "fallbackQuestion": "Which two commitments or principles feel like they are colliding right now?"
+        },
+        {
+          "step": 2,
+          "name": "Core Value",
+          "goal": "Reveal which principle matters most when external expectations are stripped away.",
+          "fallbackQuestion": "If nobody else were watching or judging your choice, which value would you refuse to compromise?"
+        },
+        {
+          "step": 3,
+          "name": "Cost of Inaction",
+          "goal": "Examine the emotional or practical toll of staying undecided or over-accommodating.",
+          "fallbackQuestion": "What is it quietly costing you to keep trying to satisfy both sides of this tension?"
+        },
+        {
+          "step": 4,
+          "name": "Aligned Boundary",
+          "goal": "Translate the chosen value into a clear boundary or decision rule going forward.",
+          "fallbackQuestion": "What boundary or clear 'no' would honor what matters most to you starting today?"
+        }
+      ]
+    },
+    {
+      "name": "General",
+      "maxSteps": 4,
+      "keywords": [],
+      "dimensions": [
+        {
+          "step": 1,
+          "name": "Core Question",
+          "goal": "Clarify what is actually at stake beneath the surface of the user's dilemma.",
+          "fallbackQuestion": "What feels like the real question underneath everything you're weighing right now?"
+        },
+        {
+          "step": 2,
+          "name": "Assumptions & Constraints",
+          "goal": "Surface unexamined beliefs or self-imposed limits narrowing the user's options.",
+          "fallbackQuestion": "Which constraint in this situation is truly fixed, and which one are you assuming can't be changed?"
+        },
+        {
+          "step": 3,
+          "name": "Biggest Risk",
+          "goal": "Identify the primary downside or emotional barrier keeping the user stuck.",
+          "fallbackQuestion": "What is the worst plausible outcome you're trying to avoid, and how recoverable would it actually be?"
+        },
+        {
+          "step": 4,
+          "name": "Next Step",
+          "goal": "Converge on one grounded next move to gain clarity through action.",
+          "fallbackQuestion": "What is one concrete thing you can do or clarify in the next 24 hours to move forward?"
+        }
+      ]
+    }
+  ]
+}

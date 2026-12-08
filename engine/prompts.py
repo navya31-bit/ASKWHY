@@ -1,0 +1,107 @@
+"""Prompt builders for the AskWhy Socratic clarity coach."""
+
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+__all__ = ["buildQuestionPrompt", "buildClarityBriefPrompt"]
+
+
+def _format_history(history: Sequence[Any] | None) -> str:
+    """Format conversation history entries into a readable transcript."""
+    if not history:
+        return "(No prior turns)"
+
+    lines: list[str] = []
+    for entry in history:
+        if isinstance(entry, Mapping):
+            if "role" in entry and "content" in entry:
+                role = str(entry["role"]).strip().capitalize()
+                lines.append(f"{role}: {str(entry['content']).strip()}")
+            elif "user" in entry or "bot" in entry:
+                if entry.get("user"):
+                    lines.append(f"User: {str(entry['user']).strip()}")
+                if entry.get("bot"):
+                    lines.append(f"Coach: {str(entry['bot']).strip()}")
+            else:
+                lines.append(str(entry))
+        else:
+            lines.append(str(entry).strip())
+
+    return "\n".join(line for line in lines if line) or "(No prior turns)"
+
+
+def buildQuestionPrompt(
+    params: Mapping[str, Any] | None = None,
+    *,
+    track: str = "General",
+    step: int = 1,
+    maxSteps: int = 4,
+    dimension: str = "",
+    dimensionGoal: str = "",
+    history: Sequence[Any] | None = None,
+    userMessage: str = "",
+) -> str:
+    """Build the Socratic follow-up question prompt for a given track step."""
+    p = params or {}
+    resolved_track = p.get("track", track)
+    resolved_step = p.get("step", step)
+    resolved_max_steps = p.get("maxSteps", maxSteps)
+    resolved_dimension = p.get("dimension", dimension)
+    resolved_dimension_goal = p.get("dimensionGoal", dimensionGoal)
+    resolved_history = _format_history(p.get("history", history))
+    resolved_user_message = str(p.get("userMessage", userMessage)).strip()
+
+    return (
+        "You are AskWhy, a calm, non-judgmental Socratic clarity coach.\n"
+        "Your role is to help the user think clearly for themselves, never to solve the problem for them.\n\n"
+        f"Track: {resolved_track}\n"
+        f"Step: {resolved_step} of {resolved_max_steps}\n"
+        f"Target Dimension: {resolved_dimension}\n"
+        f"Dimension Goal: {resolved_dimension_goal}\n\n"
+        "Conversation History:\n"
+        f"{resolved_history}\n\n"
+        f"Latest User Message:\n{resolved_user_message}\n\n"
+        "Strict Rules:\n"
+        "- Ask ONLY ONE sharp, concise follow-up question targeting the Target Dimension and Dimension Goal.\n"
+        "- Strictly FORBIDDEN: giving advice, recommendations, opinions, lists, frameworks, or answers.\n"
+        "- Do NOT ask compound or multi-part questions.\n"
+        "- Stay grounded in what the user has shared and keep the tone curious and neutral.\n"
+        "- Output ONLY the single question as plain text with no preamble."
+    )
+
+
+def buildClarityBriefPrompt(
+    params: Mapping[str, Any] | None = None,
+    *,
+    track: str = "General",
+    history: Sequence[Any] | None = None,
+    userMessage: str = "",
+) -> str:
+    """Build the prompt that synthesizes the session into a strict JSON Clarity Brief."""
+    p = params or {}
+    resolved_track = p.get("track", track)
+    resolved_history = _format_history(p.get("history", history))
+    resolved_user_message = str(p.get("userMessage", userMessage)).strip()
+
+    return (
+        "You are AskWhy, a non-judgmental Socratic clarity coach.\n"
+        "Synthesize the user's reflection into a clear, honest Clarity Brief grounded strictly in what they shared.\n\n"
+        f"Track: {resolved_track}\n\n"
+        "Conversation History:\n"
+        f"{resolved_history}\n\n"
+        f"Latest User Message:\n{resolved_user_message}\n\n"
+        "Output Requirements:\n"
+        "- Return ONLY valid JSON (no markdown code fences, no commentary, no extra keys).\n"
+        "- Match this exact schema:\n"
+        "{\n"
+        '  "goal": "Concise 1-2 sentence statement of what the user is trying to achieve or decide.",\n'
+        '  "tension": "Concise 1-2 sentence summary of the core trade-off, constraint, or conflict uncovered.",\n'
+        '  "nextSteps": [\n'
+        '    "Concrete, immediate action 1",\n'
+        '    "Concrete, immediate action 2",\n'
+        '    "Concrete, immediate action 3"\n'
+        "  ]\n"
+        "}\n"
+        "- Ensure nextSteps contains exactly 3 concise, actionable strings grounded in the conversation.\n"
+        "- Do not invent facts or preferences the user did not express."
+    )
