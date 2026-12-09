@@ -3,7 +3,51 @@
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-__all__ = ["buildQuestionPrompt", "buildClarityBriefPrompt"]
+__all__ = [
+    "DEFAULT_STYLE",
+    "VALID_STYLES",
+    "buildClarityBriefPrompt",
+    "buildQuestionPrompt",
+    "build_clarity_brief_prompt",
+    "build_question_prompt",
+    "normalize_style",
+]
+
+DEFAULT_STYLE = "warm_friend"
+VALID_STYLES = ("warm_friend", "direct_crisp", "deep_reflector")
+
+_QUESTION_STYLE_GUIDANCE = {
+    "warm_friend": (
+        "Tone & Style (warm_friend): Speak like an empathetic, grounded friend using plain everyday language with zero jargon."
+    ),
+    "direct_crisp": (
+        "Tone & Style (direct_crisp): Keep the question short, punchy, and direct with zero fluff or filler."
+    ),
+    "deep_reflector": (
+        "Tone & Style (deep_reflector): Ask a gently probing question that surfaces hidden assumptions, blind spots, or unspoken trade-offs."
+    ),
+}
+
+_BRIEF_STYLE_GUIDANCE = {
+    "warm_friend": (
+        "Tone & Style (warm_friend): Write in a warm, empathetic, plain everyday voice with zero jargon."
+    ),
+    "direct_crisp": (
+        "Tone & Style (direct_crisp): Write in short, punchy, high-signal sentences with zero fluff."
+    ),
+    "deep_reflector": (
+        "Tone & Style (deep_reflector): Write with thoughtful depth that explicitly highlights the underlying assumption or trade-off."
+    ),
+}
+
+
+def normalize_style(style: Any) -> str:
+    """Return a supported coaching style preset, defaulting to 'warm_friend'."""
+    if isinstance(style, str):
+        candidate = style.strip().lower()
+        if candidate in VALID_STYLES:
+            return candidate
+    return DEFAULT_STYLE
 
 
 def _format_history(history: Sequence[Any] | None) -> str:
@@ -40,6 +84,7 @@ def buildQuestionPrompt(
     dimensionGoal: str = "",
     history: Sequence[Any] | None = None,
     userMessage: str = "",
+    style: str = DEFAULT_STYLE,
 ) -> str:
     """Build the Socratic follow-up question prompt for a given track step."""
     p = params or {}
@@ -50,10 +95,13 @@ def buildQuestionPrompt(
     resolved_dimension_goal = p.get("dimensionGoal", dimensionGoal)
     resolved_history = _format_history(p.get("history", history))
     resolved_user_message = str(p.get("userMessage", userMessage)).strip()
+    resolved_style = normalize_style(p.get("style", style))
+    style_guidance = _QUESTION_STYLE_GUIDANCE[resolved_style]
 
     return (
         "You are AskWhy, a calm, non-judgmental Socratic clarity coach.\n"
-        "Your role is to help the user think clearly for themselves, never to solve the problem for them.\n\n"
+        "Your role is to help the user think clearly for themselves, never to solve the problem for them.\n"
+        f"{style_guidance}\n\n"
         f"Track: {resolved_track}\n"
         f"Step: {resolved_step} of {resolved_max_steps}\n"
         f"Target Dimension: {resolved_dimension}\n"
@@ -65,9 +113,12 @@ def buildQuestionPrompt(
         "- Ask ONLY ONE sharp, concise follow-up question targeting the Target Dimension and Dimension Goal.\n"
         "- Strictly FORBIDDEN: giving advice, recommendations, opinions, lists, frameworks, or answers.\n"
         "- Do NOT ask compound or multi-part questions.\n"
-        "- Stay grounded in what the user has shared and keep the tone curious and neutral.\n"
+        "- Stay grounded in what the user has shared and follow the Tone & Style guidance above.\n"
         "- Output ONLY the single question as plain text with no preamble."
     )
+
+
+build_question_prompt = buildQuestionPrompt
 
 
 def buildClarityBriefPrompt(
@@ -76,17 +127,21 @@ def buildClarityBriefPrompt(
     track: str = "General",
     history: Sequence[Any] | None = None,
     userMessage: str = "",
+    style: str = DEFAULT_STYLE,
 ) -> str:
     """Build the prompt that synthesizes the session into a strict JSON Clarity Brief."""
     p = params or {}
     resolved_track = p.get("track", track)
     resolved_history = _format_history(p.get("history", history))
     resolved_user_message = str(p.get("userMessage", userMessage)).strip()
+    resolved_style = normalize_style(p.get("style", style))
+    style_guidance = _BRIEF_STYLE_GUIDANCE[resolved_style]
 
     return (
         "You are AskWhy, a sharp, pragmatic Socratic clarity coach.\n"
         "Synthesize the conversation into a decisive, personalized Clarity Brief grounded strictly in the constraints, budget, timeline, and priorities revealed.\n"
-        "Do NOT merely restate the dilemma or give generic advice like 'weigh the options' or 'make a pros-and-cons list'.\n\n"
+        "Do NOT merely restate the dilemma or give generic advice like 'weigh the options' or 'make a pros-and-cons list'.\n"
+        f"{style_guidance}\n\n"
         f"Track: {resolved_track}\n\n"
         "Conversation History:\n"
         f"{resolved_history}\n\n"

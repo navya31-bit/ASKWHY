@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 from engine import process_turn
 from server.llm import get_llm_fn
-from server.sessions import get_or_create_session, reset_session, validate_chat_payload
+from server.sessions import DEFAULT_STYLE, get_or_create_session, reset_session, validate_chat_payload
 
 logger = logging.getLogger(__name__)
 
@@ -73,6 +73,11 @@ async def chat(request: Request) -> ChatResponseSchema:
     else:
         session_id, session_state = get_or_create_session(session_id)
 
+    if normalized["style"] is not None:
+        session_state["style"] = normalized["style"]
+    else:
+        session_state.setdefault("style", DEFAULT_STYLE)
+
     try:
         llm_fn = get_llm_fn()
     except Exception as exc:
@@ -86,6 +91,7 @@ async def chat(request: Request) -> ChatResponseSchema:
             normalized["user_message"],
             force_summary=normalized["force_summary"],
             llm_fn=llm_fn,
+            style=session_state["style"],
         )
         return ChatResponseSchema.model_validate({"sessionId": session_id, **result})
     except HTTPException:

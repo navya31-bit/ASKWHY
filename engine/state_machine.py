@@ -6,9 +6,9 @@ from pathlib import Path
 from typing import Any, Callable
 
 try:
-    from .prompts import buildClarityBriefPrompt, buildQuestionPrompt
+    from .prompts import buildClarityBriefPrompt, buildQuestionPrompt, normalize_style
 except ImportError:
-    from prompts import buildClarityBriefPrompt, buildQuestionPrompt
+    from prompts import buildClarityBriefPrompt, buildQuestionPrompt, normalize_style
 
 __all__ = ["route_track", "process_turn"]
 
@@ -160,10 +160,17 @@ def process_turn(
     user_message: str,
     force_summary: bool = False,
     llm_fn: Callable[[str], Any] | None = None,
+    style: str | None = None,
 ) -> dict[str, Any]:
     """Advance one conversation turn and return the CONTRACT.md response payload."""
     tracks = _load_tracks()
     history: list[dict[str, str]] = session_state.setdefault("history", [])
+
+    if style is not None:
+        resolved_style = normalize_style(style)
+    else:
+        resolved_style = normalize_style(session_state.get("style"))
+    session_state["style"] = resolved_style
 
     if not session_state.get("track"):
         session_state["track"] = route_track(user_message)
@@ -185,6 +192,7 @@ def process_turn(
             track=track_name,
             history=prior_history,
             userMessage=user_message,
+            style=resolved_style,
         )
         clarity_brief = _generate_clarity_brief(prompt, track_name, user_message, llm_fn)
         bot_message = "Here is your Clarity Brief based on what you shared."
@@ -198,6 +206,7 @@ def process_turn(
             dimensionGoal=dimension_cfg["goal"],
             history=prior_history,
             userMessage=user_message,
+            style=resolved_style,
         )
         bot_message = _generate_question(prompt, dimension_cfg["fallbackQuestion"], llm_fn)
         clarity_brief = None

@@ -6,7 +6,10 @@ from threading import Lock
 from typing import Any
 import uuid
 
+from engine.prompts import DEFAULT_STYLE, normalize_style
+
 __all__ = [
+    "DEFAULT_STYLE",
     "MAX_SESSIONS",
     "MAX_SESSION_ID_LEN",
     "MAX_USER_MESSAGE_LEN",
@@ -108,7 +111,7 @@ def validate_chat_payload(payload: dict[str, Any]) -> tuple[bool, str | None, di
     """Validate and normalize an incoming `/api/chat` payload.
 
     Returns `(is_valid, error_message, normalized_dict)` where `normalized_dict`
-    contains `session_id`, `user_message`, and `force_summary`.
+    contains `session_id`, `user_message`, `force_summary`, and `style`.
     """
     if not isinstance(payload, dict):
         return False, "Payload must be a JSON object.", {}
@@ -158,6 +161,9 @@ def validate_chat_payload(payload: dict[str, Any]) -> tuple[bool, str | None, di
         if not user_message:
             return False, "'userMessage' must be a non-empty string.", {}
 
+    raw_style = payload.get("style")
+    style = normalize_style(raw_style) if raw_style is not None else None
+
     return (
         True,
         None,
@@ -165,5 +171,6 @@ def validate_chat_payload(payload: dict[str, Any]) -> tuple[bool, str | None, di
             "session_id": session_id,
             "user_message": user_message,
             "force_summary": force_summary,
+            "style": style,
         },
     )
