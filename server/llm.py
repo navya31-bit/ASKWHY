@@ -20,7 +20,7 @@ __all__ = ["get_llm_fn"]
 logger = logging.getLogger(__name__)
 
 _PLACEHOLDER_API_KEY = "your_api_key_here"
-_DEFAULT_MODEL = "gemini-2.5-flash"
+_DEFAULT_MODEL = "gemini-3.5-flash-lite"
 _DEFAULT_TIMEOUT_MS = 15000
 
 

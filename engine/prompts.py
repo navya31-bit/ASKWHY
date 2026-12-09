@@ -84,24 +84,31 @@ def buildClarityBriefPrompt(
     resolved_user_message = str(p.get("userMessage", userMessage)).strip()
 
     return (
-        "You are AskWhy, a non-judgmental Socratic clarity coach.\n"
-        "Synthesize the user's reflection into a clear, honest Clarity Brief grounded strictly in what they shared.\n\n"
+        "You are AskWhy, a sharp, pragmatic Socratic clarity coach.\n"
+        "Synthesize the conversation into a decisive, personalized Clarity Brief grounded strictly in the constraints, budget, timeline, and priorities revealed.\n"
+        "Do NOT merely restate the dilemma or give generic advice like 'weigh the options' or 'make a pros-and-cons list'.\n\n"
         f"Track: {resolved_track}\n\n"
         "Conversation History:\n"
         f"{resolved_history}\n\n"
         f"Latest User Message:\n{resolved_user_message}\n\n"
         "Output Requirements:\n"
         "- Return ONLY valid JSON (no markdown code fences, no commentary, no extra keys).\n"
+        "- Write ALL fields directly in the second person ('You...', 'Your...') — NEVER in the third person ('The user...', 'They...').\n"
         "- Match this exact schema:\n"
         "{\n"
-        '  "goal": "Concise 1-2 sentence statement of what the user is trying to achieve or decide.",\n'
-        '  "tension": "Concise 1-2 sentence summary of the core trade-off, constraint, or conflict uncovered.",\n'
+        '  "goal": "Concise 1-2 sentence statement in second person (\'You...\') of what you are trying to achieve or decide.",\n'
+        '  "tension": "Concise 1-2 sentence summary in second person (\'You...\') of the core trade-off, constraint, or conflict uncovered.",\n'
         '  "nextSteps": [\n'
-        '    "Concrete, immediate action 1",\n'
-        '    "Concrete, immediate action 2",\n'
-        '    "Concrete, immediate action 3"\n'
+        '    "Recommended Path: A concrete, reasonable decision or option tailored to your exact constraints, budget, timeline, and priorities.",\n'
+        '    "Specific, immediate action to execute or test that Recommended Path.",\n'
+        '    "Concrete sanity-check or follow-up step to de-risk that Recommended Path."\n'
         "  ]\n"
         "}\n"
-        "- Ensure nextSteps contains exactly 3 concise, actionable strings grounded in the conversation.\n"
-        "- Do not invent facts or preferences the user did not express."
+        "- Ensure nextSteps contains exactly 3 strings.\n"
+        "- nextSteps[0] MUST start with 'Recommended Path: ' followed by a concrete, reasonable decision tailored to the exact constraints, budget, timeline, and priorities shared.\n"
+        "- nextSteps[1] and nextSteps[2] MUST be specific, immediate steps to execute or sanity-check that recommendation.\n"
+        "- Do not invent facts or preferences that were not expressed in the conversation."
     )
+
+
+build_clarity_brief_prompt = buildClarityBriefPrompt
