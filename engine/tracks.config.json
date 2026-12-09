@@ -2,7 +2,7 @@
   "tracks": [
     {
       "name": "Career Decision",
-      "maxSteps": 4,
+      "maxSteps": 6,
       "keywords": [
         "job",
         "career",
@@ -45,15 +45,27 @@
         },
         {
           "step": 4,
+          "name": "Options & Trade-offs",
+          "goal": "Explore practical middle-ground options, finances, or reversibility across paths.",
+          "fallbackQuestion": "Is there a smaller or more reversible version of one of these options you could try first?"
+        },
+        {
+          "step": 5,
           "name": "Next Step",
           "goal": "Distill the smallest reversible experiment or conversation that unlocks clarity.",
           "fallbackQuestion": "What is one low-cost step or conversation you could have this week to test your biggest assumption?"
+        },
+        {
+          "step": 6,
+          "name": "Readiness Check",
+          "goal": "Surface any final hesitation or missing piece before committing to your next move.",
+          "fallbackQuestion": "As you picture taking that step this week, what one nagging doubt still holds you back?"
         }
       ]
     },
     {
       "name": "Goal/Project Planning",
-      "maxSteps": 4,
+      "maxSteps": 6,
       "keywords": [
         "project",
         "goal",
@@ -96,15 +108,27 @@
         },
         {
           "step": 4,
+          "name": "Options & Trade-offs",
+          "goal": "Weigh what to simplify, defer, or delegate so the plan stays realistic.",
+          "fallbackQuestion": "If you had to protect your energy while keeping this goal alive, what would you simplify or drop?"
+        },
+        {
+          "step": 5,
           "name": "First Milestone",
           "goal": "Lock in an immediate, measurable action that creates momentum within 48 hours.",
           "fallbackQuestion": "What single action can you complete in the next 48 hours that turns this plan from an idea into motion?"
+        },
+        {
+          "step": 6,
+          "name": "Readiness Check",
+          "goal": "Verify whether you have the time, clarity, and commitment to start right away.",
+          "fallbackQuestion": "What could realistically knock that first milestone off your calendar, and how will you guard against it?"
         }
       ]
     },
     {
       "name": "Values & Trade-offs",
-      "maxSteps": 4,
+      "maxSteps": 6,
       "keywords": [
         "value",
         "values",
@@ -147,15 +171,27 @@
         },
         {
           "step": 4,
+          "name": "Options & Trade-offs",
+          "goal": "Explore practical ways to honor your core value alongside real-world obligations.",
+          "fallbackQuestion": "Where is there room for a practical middle ground that still protects what matters most to you?"
+        },
+        {
+          "step": 5,
           "name": "Aligned Boundary",
           "goal": "Translate the chosen value into a clear boundary or decision rule going forward.",
           "fallbackQuestion": "What boundary or clear 'no' would honor what matters most to you starting today?"
+        },
+        {
+          "step": 6,
+          "name": "Readiness Check",
+          "goal": "Check how ready and supported you feel to hold that boundary in real life.",
+          "fallbackQuestion": "When you imagine saying that 'no' out loud, what makes it feel hard—and what would help you follow through?"
         }
       ]
     },
     {
       "name": "General",
-      "maxSteps": 4,
+      "maxSteps": 6,
       "keywords": [],
       "dimensions": [
         {
@@ -178,9 +214,21 @@
         },
         {
           "step": 4,
+          "name": "Options & Trade-offs",
+          "goal": "Compare the concrete paths available and what each one demands from you.",
+          "fallbackQuestion": "Between the main paths in front of you, which trade-off feels easiest to live with six months from now?"
+        },
+        {
+          "step": 5,
           "name": "Next Step",
           "goal": "Converge on one grounded next move to gain clarity through action.",
           "fallbackQuestion": "What is one concrete thing you can do or clarify in the next 24 hours to move forward?"
+        },
+        {
+          "step": 6,
+          "name": "Readiness Check",
+          "goal": "Do a final check on what still feels fuzzy before pulling everything together.",
+          "fallbackQuestion": "Before we pull this together, is there any piece of the situation you haven't said out loud yet?"
         }
       ]
     }

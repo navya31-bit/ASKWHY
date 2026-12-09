@@ -14,6 +14,50 @@ __all__ = ["route_track", "process_turn"]
 
 _CONFIG_PATH = Path(__file__).resolve().with_name("tracks.config.json")
 _DEFAULT_TRACK = "General"
+_DEFAULT_MAX_STEPS = 6
+
+_LOW_CLARITY_PHRASES = (
+    "idk",
+    "i don't know",
+    "i dont know",
+    "not sure",
+    "unsure",
+    "maybe",
+    "no idea",
+    "hard to say",
+    "it depends",
+    "i guess",
+    "not really",
+)
+
+_HIGH_CLARITY_SIGNALS = re.compile(
+    r"\b(budget|deadline|timeline|month|months|week|weeks|year|years|salary|income|cost|"
+    r"priority|priorities|constraint|constraints|prefer|must|cannot|can't|goal|need|want|"
+    r"matter|matters|regret|risk|afford|save|spend|balance|focus|limit)\b"
+)
+
+
+def _is_high_clarity(user_message: str) -> bool:
+    """Return True when `user_message` is a specific, multi-phrase answer with clear goals/constraints."""
+    text = (user_message or "").strip()
+    if not text:
+        return False
+
+    words = re.findall(r"[a-zA-Z0-9'$%]+", text)
+    if len(words) <= 3:
+        return False
+
+    lower = text.lower()
+    has_concrete_detail = bool(re.search(r"(\d+|[$%])", lower) or _HIGH_CLARITY_SIGNALS.search(lower))
+
+    if len(words) < 10 and any(phrase in lower for phrase in _LOW_CLARITY_PHRASES) and not has_concrete_detail:
+        return False
+
+    has_multi_phrase = bool(
+        re.search(r"[,.;:!?—-]", text[:-1])
+        or re.search(r"\b(because|since|but|while|although|however|unless|though|and|or|so|if|vs|versus)\b", lower)
+    )
+    return len(words) >= 8 and has_multi_phrase and has_concrete_detail
 
 
 def _load_tracks() -> list[dict[str, Any]]:
@@ -179,9 +223,21 @@ def process_turn(
     track_name = track_config["name"]
     session_state["track"] = track_name
 
-    max_steps = int(track_config.get("maxSteps", 4))
+    max_steps = int(track_config.get("maxSteps", _DEFAULT_MAX_STEPS))
     next_step = int(session_state.get("step", 0)) + 1
-    is_complete = bool(force_summary or session_state.get("isComplete") or next_step > max_steps)
+
+    is_high_clarity = _is_high_clarity(user_message)
+    high_clarity_streak = int(session_state.get("highClarityStreak", 0))
+    high_clarity_streak = high_clarity_streak + 1 if is_high_clarity else 0
+    session_state["highClarityStreak"] = high_clarity_streak
+
+    adaptive_complete = next_step >= 2 and high_clarity_streak >= 2
+    is_complete = bool(
+        force_summary
+        or session_state.get("isComplete")
+        or next_step > max_steps
+        or adaptive_complete
+    )
     effective_step = min(next_step, max_steps)
     dimension_cfg = _get_dimension(track_config, effective_step)
 

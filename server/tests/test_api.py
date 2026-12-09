@@ -86,36 +86,76 @@ class AskWhyServerTests(unittest.TestCase):
         self._assert_contract_response(d1, expected_complete=False)
         self.assertEqual(d1["track"], "Career Decision")
         self.assertEqual(d1["step"], 1)
+        self.assertEqual(d1["maxSteps"], 6)
         sid = d1["sessionId"]
 
-        # Turns 2-4 with sessionId persistence
-        follow_ups = [
-            "Immediate income matters, but I want deeper AI specialization.",
-            "I might regret skipping grad school if I get stuck in generic work.",
-            "I could talk to two alumni working in ML roles this week.",
+        # Turn 2: first high-clarity answer keeps probing and preserves sessionId
+        r2 = self.client.post(
+            "/api/chat",
+            json={
+                "sessionId": sid,
+                "userMessage": "Immediate income matters, but I want deeper AI specialization.",
+                "forceSummary": False,
+            },
+        )
+        self.assertEqual(r2.status_code, 200)
+        d2 = r2.json()
+        self._assert_contract_response(d2, expected_complete=False)
+        self.assertEqual(d2["sessionId"], sid)
+        self.assertEqual(d2["track"], "Career Decision")
+        self.assertEqual(d2["step"], 2)
+
+        # Turn 3: second consecutive high-clarity answer triggers early Clarity Brief before maxSteps
+        r3 = self.client.post(
+            "/api/chat",
+            json={
+                "sessionId": sid,
+                "userMessage": "I might regret skipping grad school if I get stuck in generic work.",
+                "forceSummary": False,
+            },
+        )
+        self.assertEqual(r3.status_code, 200)
+        d3 = r3.json()
+        self._assert_contract_response(d3, expected_complete=True)
+        self.assertEqual(d3["sessionId"], sid)
+        self.assertEqual(d3["track"], "Career Decision")
+        self.assertEqual(d3["step"], 3)
+        self.assertLess(d3["step"], d3["maxSteps"])
+        self.assertEqual(d3["dimension"], "Clarity Brief")
+
+    @patch.dict(os.environ, {"LLM_API_KEY": ""}, clear=False)
+    def test_vague_replies_continue_questions_instead_of_ending_early(self) -> None:
+        vague_replies = [
+            "idk",
+            "maybe",
+            "not sure",
+            "hard to say",
+            "it depends",
+            "not really",
         ]
-        for expected_step, msg in enumerate(follow_ups, start=2):
+        sid = "vague-depth-session"
+        for expected_step, reply in enumerate(vague_replies, start=1):
             resp = self.client.post(
                 "/api/chat",
-                json={"sessionId": sid, "userMessage": msg, "forceSummary": False},
+                json={"sessionId": sid, "userMessage": reply, "forceSummary": False},
             )
             self.assertEqual(resp.status_code, 200)
             data = resp.json()
             self._assert_contract_response(data, expected_complete=False)
             self.assertEqual(data["sessionId"], sid)
-            self.assertEqual(data["track"], "Career Decision")
             self.assertEqual(data["step"], expected_step)
+            self.assertEqual(data["maxSteps"], 6)
 
-        # Turn 5 completes the 4-step track and emits a Clarity Brief
-        r5 = self.client.post(
+        # Turn 7 exceeds maxSteps (6) and transitions to the Clarity Brief
+        r7 = self.client.post(
             "/api/chat",
-            json={"sessionId": sid, "userMessage": "That feels clear now.", "forceSummary": False},
+            json={"sessionId": sid, "userMessage": "still unsure", "forceSummary": False},
         )
-        self.assertEqual(r5.status_code, 200)
-        d5 = r5.json()
-        self._assert_contract_response(d5, expected_complete=True)
-        self.assertEqual(d5["sessionId"], sid)
-        self.assertEqual(d5["dimension"], "Clarity Brief")
+        self.assertEqual(r7.status_code, 200)
+        d7 = r7.json()
+        self._assert_contract_response(d7, expected_complete=True)
+        self.assertEqual(d7["step"], 6)
+        self.assertEqual(d7["dimension"], "Clarity Brief")
 
     @patch.dict(os.environ, {"LLM_API_KEY": ""}, clear=False)
     def test_early_force_summary_empty_and_trigger_phrase_fallback_mode(self) -> None:
