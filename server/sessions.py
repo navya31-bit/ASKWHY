@@ -12,7 +12,8 @@ __all__ = [
 
 _SESSIONS: dict[str, dict[str, Any]] = {}
 _LOCK = Lock()
-
+MAX_SESSION_ID_LEN = 128
+MAX_USER_MESSAGE_LEN = 4000
 
 def _new_state() -> dict[str, Any]:
     """Create a fresh session state dictionary."""
