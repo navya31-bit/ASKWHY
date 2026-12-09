@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from engine import process_turn
 from server.llm import get_llm_fn
@@ -16,12 +16,22 @@ from server.sessions import DEFAULT_STYLE, get_or_create_session, reset_session,
 logger = logging.getLogger(__name__)
 
 
+class ComparisonOptionSchema(BaseModel):
+    """Single option row in an option-vs-option comparison matrix."""
+
+    option: str
+    upside: str
+    tradeOff: str
+    bestWhen: str
+
+
 class ClarityBriefSchema(BaseModel):
     """Structured Clarity Brief returned when a conversation completes."""
 
     goal: str
     tension: str
     nextSteps: list[str]
+    comparison: list[ComparisonOptionSchema] = Field(default_factory=list)
 
 
 class ChatResponseSchema(BaseModel):

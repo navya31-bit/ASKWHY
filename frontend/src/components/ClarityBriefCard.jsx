@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Copy, Target, Scale, ListChecks, Sparkles } from 'lucide-react';
+import { Check, Copy, Target, Scale, ListChecks, Sparkles, Columns3 } from 'lucide-react';
 
 export default function ClarityBriefCard({ brief, track }) {
   const [copied, setCopied] = useState(false);
@@ -7,6 +7,12 @@ export default function ClarityBriefCard({ brief, track }) {
   if (!brief) return null;
 
   const nextSteps = Array.isArray(brief.nextSteps) ? brief.nextSteps : [];
+  const comparison = Array.isArray(brief.comparison)
+    ? brief.comparison.filter(
+        (item) => item && item.option && item.upside && item.tradeOff && item.bestWhen
+      )
+    : [];
+  const hasComparison = comparison.length >= 2;
 
   const handleCopy = async () => {
     const lines = [
@@ -17,6 +23,16 @@ export default function ClarityBriefCard({ brief, track }) {
       '',
       `CORE TENSION`,
       brief.tension || '',
+      ...(hasComparison
+        ? [
+            '',
+            'OPTION COMPARISON',
+            ...comparison.map(
+              (item) =>
+                `- ${item.option}: Upside: ${item.upside} | Trade-off: ${item.tradeOff} | Best when: ${item.bestWhen}`
+            ),
+          ]
+        : []),
       '',
       `NEXT STEPS`,
       ...nextSteps.map((step, i) => `${i + 1}. ${step}`),
@@ -104,6 +120,66 @@ export default function ClarityBriefCard({ brief, track }) {
             {brief.tension}
           </p>
         </div>
+
+        {/* Option Comparison Matrix (rendered when 2+ options are present) */}
+        {hasComparison && (
+          <div>
+            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-stone-400">
+              <Columns3 className="h-3.5 w-3.5 text-indigo-500" />
+              <span>Option Comparison</span>
+            </div>
+
+            {/* Mobile stacked cards */}
+            <div className="mt-2.5 space-y-2.5 md:hidden">
+              {comparison.map((row, idx) => (
+                <div
+                  key={`${row.option}-${idx}`}
+                  className="rounded-xl border border-stone-200/90 bg-stone-50/60 p-3.5 space-y-2"
+                >
+                  <p className="text-sm font-semibold text-stone-900">{row.option}</p>
+                  <div className="space-y-1.5 text-xs leading-relaxed">
+                    <p className="text-stone-700">
+                      <span className="font-semibold text-emerald-700">Upside: </span>
+                      {row.upside}
+                    </p>
+                    <p className="text-stone-700">
+                      <span className="font-semibold text-amber-700">Trade-off: </span>
+                      {row.tradeOff}
+                    </p>
+                    <p className="text-stone-700">
+                      <span className="font-semibold text-indigo-700">Best when: </span>
+                      {row.bestWhen}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop responsive comparison table */}
+            <div className="mt-2.5 hidden overflow-hidden rounded-xl border border-stone-200/90 md:block">
+              <table className="w-full border-collapse text-left text-xs leading-relaxed">
+                <thead className="bg-stone-50 text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+                  <tr>
+                    <th className="border-b border-stone-200/80 px-3.5 py-2.5">Option</th>
+                    <th className="border-b border-stone-200/80 px-3.5 py-2.5">Upside</th>
+                    <th className="border-b border-stone-200/80 px-3.5 py-2.5">Trade-off</th>
+                    <th className="border-b border-stone-200/80 px-3.5 py-2.5">Best When</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-200/70 bg-white">
+                  {comparison.map((row, idx) => (
+                    <tr key={`${row.option}-${idx}`} className="align-top">
+                      <td className="px-3.5 py-3 font-semibold text-stone-900">{row.option}</td>
+                      <td className="px-3.5 py-3 text-stone-700">{row.upside}</td>
+                      <td className="px-3.5 py-3 text-stone-700">{row.tradeOff}</td>
+                      <td className="px-3.5 py-3 text-stone-700">{row.bestWhen}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
 
         {/* 3 Next Steps */}
         <div>

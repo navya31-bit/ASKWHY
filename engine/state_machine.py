@@ -112,6 +112,33 @@ def route_track(user_message: str) -> str:
     return best_track
 
 
+def _parse_comparison(raw_comparison: Any) -> list[dict[str, str]]:
+    """Validate optional option-vs-option comparison entries."""
+    if not isinstance(raw_comparison, list):
+        return []
+
+    items: list[dict[str, str]] = []
+    for entry in raw_comparison:
+        if not isinstance(entry, dict):
+            continue
+        option = str(entry.get("option", "")).strip()
+        upside = str(entry.get("upside", "")).strip()
+        trade_off = str(
+            entry.get("tradeOff") or entry.get("tradeoff") or entry.get("trade_off") or ""
+        ).strip()
+        best_when = str(entry.get("bestWhen") or entry.get("best_when") or "").strip()
+        if option and upside and trade_off and best_when:
+            items.append(
+                {
+                    "option": option,
+                    "upside": upside,
+                    "tradeOff": trade_off,
+                    "bestWhen": best_when,
+                }
+            )
+    return items[:3] if len(items) >= 2 else []
+
+
 def _parse_clarity_brief(raw: Any) -> dict[str, Any] | None:
     """Parse and validate an LLM Clarity Brief response into the contract schema."""
     parsed: Any = raw
@@ -148,13 +175,88 @@ def _parse_clarity_brief(raw: Any) -> dict[str, Any] | None:
         "goal": goal,
         "tension": tension,
         "nextSteps": next_steps[:3],
+        "comparison": _parse_comparison(parsed.get("comparison")),
     }
 
 
-def _fallback_clarity_brief(track_name: str, user_message: str) -> dict[str, Any]:
+def _clean_option_label(raw_label: str) -> str:
+    """Normalize a raw extracted option phrase into a concise label."""
+    cleaned = re.sub(
+        r"^(?:i am|i'm|we are|weighing|comparing|considering|choosing|to)\s+",
+        "",
+        raw_label.strip(),
+        flags=re.IGNORECASE,
+    )
+    cleaned = re.sub(r"^(?:to)\s+", "", cleaned, flags=re.IGNORECASE).strip(" .,:;?!\"'")
+    if not cleaned:
+        return ""
+    return cleaned[0].upper() + cleaned[1:]
+
+
+def _extract_comparison_options(messages: list[str]) -> list[dict[str, str]]:
+    """Build a 2-option comparison matrix when user messages weigh distinct choices."""
+    patterns = (
+        re.compile(
+            r"\b(?:whether\s+to|choose\s+between|torn\s+between|deciding\s+between|between|either)\s+"
+            r"([^,.?!;]+?)\s+(?:or|and|vs\.?|versus)\s+([^,.?!;]+)",
+            re.IGNORECASE,
+        ),
+        re.compile(
+            r"\b([a-zA-Z0-9][a-zA-Z0-9\s'/-]{1,45}?)\s+(?:vs\.?|versus)\s+"
+            r"([a-zA-Z0-9][a-zA-Z0-9\s'/-]{1,45})",
+            re.IGNORECASE,
+        ),
+    )
+
+    for text in messages:
+        if not text:
+            continue
+        for pattern in patterns:
+            match = pattern.search(text)
+            if not match:
+                continue
+            opt_a = _clean_option_label(match.group(1))
+            opt_b = _clean_option_label(match.group(2))
+            if (
+                len(opt_a) >= 2
+                and len(opt_b) >= 2
+                and len(opt_a) <= 60
+                and len(opt_b) <= 60
+                and opt_a.lower() != opt_b.lower()
+            ):
+                return [
+                    {
+                        "option": opt_a,
+                        "upside": f"Directly commits momentum toward {opt_a.lower()}.",
+                        "tradeOff": f"Requires setting aside {opt_b.lower()} for now.",
+                        "bestWhen": f"Your immediate constraints and goals favor {opt_a.lower()}.",
+                    },
+                    {
+                        "option": opt_b,
+                        "upside": f"Directly commits momentum toward {opt_b.lower()}.",
+                        "tradeOff": f"Requires setting aside {opt_a.lower()} for now.",
+                        "bestWhen": f"Your longer-term priorities favor {opt_b.lower()}.",
+                    },
+                ]
+    return []
+
+
+def _fallback_clarity_brief(
+    track_name: str,
+    user_message: str,
+    prior_history: list[dict[str, str]] | None = None,
+) -> dict[str, Any]:
     """Return a safe fallback Clarity Brief when the LLM is unavailable or fails."""
     topic = (user_message or "").strip()
     focus = f"your {track_name.lower()} decision" if not topic else f"\"{topic[:100]}\""
+    user_messages = [
+        str(entry.get("content", "")).strip()
+        for entry in (prior_history or [])
+        if isinstance(entry, dict) and entry.get("role") == "user"
+    ]
+    if topic:
+        user_messages.append(topic)
+
     return {
         "goal": f"Gain clear direction on {focus} without rushing into an unexamined choice.",
         "tension": "Balancing immediate constraints and certainty against longer-term priorities and growth.",
@@ -163,6 +265,7 @@ def _fallback_clarity_brief(track_name: str, user_message: str) -> dict[str, Any
             "Identify one assumption you have not directly tested yet.",
             "Take one small, reversible action or conversation within the next 48 hours.",
         ],
+        "comparison": _extract_comparison_options(user_messages),
     }
 
 
@@ -187,16 +290,21 @@ def _generate_clarity_brief(
     track_name: str,
     user_message: str,
     llm_fn: Callable[[str], Any] | None,
+    prior_history: list[dict[str, str]] | None = None,
 ) -> dict[str, Any]:
     """Invoke `llm_fn` for a Clarity Brief JSON dict, falling back cleanly on error."""
     if llm_fn is None:
-        return _fallback_clarity_brief(track_name, user_message)
+        return _fallback_clarity_brief(track_name, user_message, prior_history)
     try:
         raw = llm_fn(prompt)
         brief = _parse_clarity_brief(raw)
-        return brief if brief is not None else _fallback_clarity_brief(track_name, user_message)
+        return (
+            brief
+            if brief is not None
+            else _fallback_clarity_brief(track_name, user_message, prior_history)
+        )
     except Exception:
-        return _fallback_clarity_brief(track_name, user_message)
+        return _fallback_clarity_brief(track_name, user_message, prior_history)
 
 
 def process_turn(
@@ -250,7 +358,9 @@ def process_turn(
             userMessage=user_message,
             style=resolved_style,
         )
-        clarity_brief = _generate_clarity_brief(prompt, track_name, user_message, llm_fn)
+        clarity_brief = _generate_clarity_brief(
+            prompt, track_name, user_message, llm_fn, prior_history
+        )
         bot_message = "Here is your Clarity Brief based on what you shared."
         dimension_name = "Clarity Brief"
     else:

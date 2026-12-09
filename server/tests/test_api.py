@@ -53,7 +53,7 @@ class AskWhyServerTests(unittest.TestCase):
         if expected_complete:
             brief = data["clarityBrief"]
             self.assertIsInstance(brief, dict)
-            self.assertEqual(set(brief.keys()), {"goal", "tension", "nextSteps"})
+            self.assertEqual(set(brief.keys()), {"goal", "tension", "nextSteps", "comparison"})
             self.assertIsInstance(brief["goal"], str)
             self.assertTrue(brief["goal"])
             self.assertIsInstance(brief["tension"], str)
@@ -63,6 +63,13 @@ class AskWhyServerTests(unittest.TestCase):
             for item in brief["nextSteps"]:
                 self.assertIsInstance(item, str)
                 self.assertTrue(item)
+            self.assertIsInstance(brief["comparison"], list)
+            for row in brief["comparison"]:
+                self.assertIsInstance(row, dict)
+                self.assertEqual(set(row.keys()), {"option", "upside", "tradeOff", "bestWhen"})
+                for val in row.values():
+                    self.assertIsInstance(val, str)
+                    self.assertTrue(val)
         else:
             self.assertIsNone(data["clarityBrief"])
 
@@ -122,6 +129,7 @@ class AskWhyServerTests(unittest.TestCase):
         self.assertEqual(d3["step"], 3)
         self.assertLess(d3["step"], d3["maxSteps"])
         self.assertEqual(d3["dimension"], "Clarity Brief")
+        self.assertGreaterEqual(len(d3["clarityBrief"]["comparison"]), 2)
 
     @patch.dict(os.environ, {"LLM_API_KEY": ""}, clear=False)
     def test_vague_replies_continue_questions_instead_of_ending_early(self) -> None:
@@ -173,6 +181,7 @@ class AskWhyServerTests(unittest.TestCase):
         d2 = r2.json()
         self._assert_contract_response(d2, expected_complete=True)
         self.assertEqual(d2["track"], "Goal/Project Planning")
+        self.assertEqual(d2["clarityBrief"]["comparison"], [])
 
         # Case B: trigger phrase should not pollute Clarity Brief goal
         trigger = "Summarize what we have so far."

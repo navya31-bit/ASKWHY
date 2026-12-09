@@ -157,11 +157,20 @@ def buildClarityBriefPrompt(
         '    "Recommended Path: A concrete, reasonable decision or option tailored to your exact constraints, budget, timeline, and priorities.",\n'
         '    "Specific, immediate action to execute or test that Recommended Path.",\n'
         '    "Concrete sanity-check or follow-up step to de-risk that Recommended Path."\n'
+        "  ],\n"
+        '  "comparison": [\n'
+        '    {\n'
+        '      "option": "Short label for option 1",\n'
+        '      "upside": "Main strength or benefit of this option",\n'
+        '      "tradeOff": "Primary cost, risk, or sacrifice of this option",\n'
+        '      "bestWhen": "Condition under which this option is the right choice"\n'
+        "    }\n"
         "  ]\n"
         "}\n"
         "- Ensure nextSteps contains exactly 3 strings.\n"
         "- nextSteps[0] MUST start with 'Recommended Path: ' followed by a concrete, reasonable decision tailored to the exact constraints, budget, timeline, and priorities shared.\n"
         "- nextSteps[1] and nextSteps[2] MUST be specific, immediate steps to execute or sanity-check that recommendation.\n"
+        "- For comparison: return [] (empty array) if only one path or general execution is discussed; if the user is weighing 2 or more choices, include 2 to 3 objects each with non-empty 'option', 'upside', 'tradeOff', and 'bestWhen' strings.\n"
         "- Do not invent facts or preferences that were not expressed in the conversation."
     )
 

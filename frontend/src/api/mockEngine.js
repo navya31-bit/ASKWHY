@@ -39,6 +39,20 @@ const SCENARIOS = {
           'Have two 20-minute informational chats: one with someone 2 years into the job you want, and one with a current master’s student in your target program.',
           'Set a 14-day decision deadline and treat your first choice as a 2-year chapter—not a permanent lock-in.',
         ],
+        comparison: [
+          {
+            option: 'Take Full-Time Job',
+            upside: 'Immediate salary, real production experience, and financial runway.',
+            tradeOff: 'Less structured academic depth and harder to pause work later.',
+            bestWhen: 'Financial stability or hands-on team momentum is your top priority right now.',
+          },
+          {
+            option: 'Pursue Master’s Degree',
+            upside: 'Focused AI specialization, research network, and structured learning.',
+            tradeOff: 'Tuition cost, delayed income, and 1–2 years out of full-time industry.',
+            bestWhen: 'You have financial runway and need formal specialization for your target role.',
+          },
+        ],
       };
     },
   },
@@ -78,6 +92,20 @@ const SCENARIOS = {
           'Spend 48 hours building a "steel-thread" prototype of the riskiest assumption in your top contender—no UI polish, just proof it works.',
           'Define a strict v1 milestone (3 core user flows max) and move every extra idea into a "Post-Demo Backlog".',
           'Pitch the 3-sentence problem, user, and outcome to a mentor or teammate; lock the choice once someone outside your head reflects it back clearly.',
+        ],
+        comparison: [
+          {
+            option: 'Ambitious / Novel Concept',
+            upside: 'Stands out at demo day and stretches your technical depth.',
+            tradeOff: 'Higher risk of scope creep or hitting unknown blockers mid-semester.',
+            bestWhen: 'You can validate the riskiest technical assumption within 48 hours.',
+          },
+          {
+            option: 'Focused / Shippable Concept',
+            upside: 'Clearer user value and high confidence of finishing a polished v1 on time.',
+            tradeOff: 'Feels less flashy if you crave a bigger technical leap.',
+            bestWhen: 'Reliable delivery and a clean portfolio story matter most this term.',
+          },
         ],
       };
     },
@@ -119,6 +147,7 @@ const SCENARIOS = {
           'Block two protected, zero-screen recovery windows this week before scheduling any project sprint hours.',
           'Replace open-ended daily hustle with a fixed 3-hour weekly builder block so progress stays bounded and restorative.',
         ],
+        comparison: [],
       };
     },
   },
@@ -160,6 +189,7 @@ const SCENARIOS = {
           'Design one 48-hour micro-experiment (a conversation, prototype, or boundary trial) to test that unknown directly.',
           'Set a clear check-in date on your calendar to review what you learned and commit to the next 30-day chapter.',
         ],
+        comparison: [],
       };
     },
   },
