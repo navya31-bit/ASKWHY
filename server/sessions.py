@@ -111,7 +111,7 @@ def validate_chat_payload(payload: dict[str, Any]) -> tuple[bool, str | None, di
     """Validate and normalize an incoming `/api/chat` payload.
 
     Returns `(is_valid, error_message, normalized_dict)` where `normalized_dict`
-    contains `session_id`, `user_message`, `force_summary`, and `style`.
+    contains `session_id`, `user_message`, `force_summary`, `style`, and `rewind_to_turn`.
     """
     if not isinstance(payload, dict):
         return False, "Payload must be a JSON object.", {}
@@ -164,6 +164,18 @@ def validate_chat_payload(payload: dict[str, Any]) -> tuple[bool, str | None, di
     raw_style = payload.get("style")
     style = normalize_style(raw_style) if raw_style is not None else None
 
+    raw_rewind = (
+        payload.get("rewindToTurn")
+        if "rewindToTurn" in payload
+        else payload.get("rewind_to_turn")
+    )
+    if raw_rewind is not None:
+        if isinstance(raw_rewind, bool) or not isinstance(raw_rewind, int) or raw_rewind < 0:
+            return False, "'rewindToTurn' must be a non-negative integer.", {}
+        rewind_to_turn: int | None = raw_rewind
+    else:
+        rewind_to_turn = None
+
     return (
         True,
         None,
@@ -172,5 +184,6 @@ def validate_chat_payload(payload: dict[str, Any]) -> tuple[bool, str | None, di
             "user_message": user_message,
             "force_summary": force_summary,
             "style": style,
+            "rewind_to_turn": rewind_to_turn,
         },
     )

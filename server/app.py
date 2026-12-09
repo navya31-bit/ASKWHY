@@ -9,7 +9,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from engine import process_turn
+from engine import process_turn, rewind_session
 from server.llm import get_llm_fn
 from server.sessions import DEFAULT_STYLE, get_or_create_session, reset_session, validate_chat_payload
 
@@ -82,6 +82,9 @@ async def chat(request: Request) -> ChatResponseSchema:
         session_state = reset_session(session_id)
     else:
         session_id, session_state = get_or_create_session(session_id)
+
+    if normalized["rewind_to_turn"] is not None:
+        rewind_session(session_state, normalized["rewind_to_turn"])
 
     if normalized["style"] is not None:
         session_state["style"] = normalized["style"]

@@ -234,12 +234,27 @@ function detectScenarioKey(message) {
   return 'general';
 }
 
-export async function runMockChat({ sessionId, userMessage, forceSummary = false }) {
+export async function runMockChat({
+  sessionId,
+  userMessage,
+  forceSummary = false,
+  rewindToTurn,
+}) {
   // Simulate realistic coach thinking latency
   await new Promise((resolve) => setTimeout(resolve, 550));
 
   let session = sessions.get(sessionId);
   const trimmed = (userMessage || '').trim();
+
+  if (session && typeof rewindToTurn === 'number' && rewindToTurn >= 0) {
+    session.history = session.history.slice(0, rewindToTurn);
+    session.step = rewindToTurn;
+    if (rewindToTurn === 0 && trimmed) {
+      const key = detectScenarioKey(trimmed);
+      session.key = key;
+      session.scenario = SCENARIOS[key];
+    }
+  }
 
   if (!session) {
     const key = detectScenarioKey(trimmed);

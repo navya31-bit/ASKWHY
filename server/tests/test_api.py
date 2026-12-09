@@ -369,6 +369,54 @@ class AskWhyServerTests(unittest.TestCase):
         ):
             self.assertIsNone(llm_module.get_llm_fn())
 
+    @patch.dict(os.environ, {"LLM_API_KEY": ""}, clear=False)
+    def test_rewind_to_turn_edits_earlier_answer_and_recomputes(self) -> None:
+        sid = "rewind-session"
+        r1 = self.client.post(
+            "/api/chat",
+            json={"sessionId": sid, "userMessage": "I don't know whether to take a job or do my master's."},
+        )
+        self.assertEqual(r1.status_code, 200)
+        self.assertEqual(r1.json()["step"], 1)
+
+        r2 = self.client.post(
+            "/api/chat",
+            json={"sessionId": sid, "userMessage": "Immediate income matters, but I want deeper AI specialization."},
+        )
+        self.assertEqual(r2.status_code, 200)
+        self.assertEqual(r2.json()["step"], 2)
+
+        r3 = self.client.post(
+            "/api/chat",
+            json={"sessionId": sid, "userMessage": "I might regret skipping grad school if I get stuck in generic work."},
+        )
+        self.assertEqual(r3.status_code, 200)
+        self.assertTrue(r3.json()["isComplete"])
+
+        # Rewind back to turn_index=1 (2nd user turn) with a low-clarity edit -> resets isComplete and continues from step 2
+        r_rewind = self.client.post(
+            "/api/chat",
+            json={"sessionId": sid, "userMessage": "not sure", "rewindToTurn": 1, "style": "direct_crisp"},
+        )
+        self.assertEqual(r_rewind.status_code, 200)
+        d_rewind = r_rewind.json()
+        self._assert_contract_response(d_rewind, expected_complete=False)
+        self.assertEqual(d_rewind["step"], 2)
+        self.assertEqual(d_rewind["track"], "Career Decision")
+
+        _, state = sessions_module.get_or_create_session(sid)
+        self.assertEqual(len(state["history"]), 4)
+        self.assertEqual(state["history"][2]["content"], "not sure")
+        self.assertEqual(state["style"], "direct_crisp")
+
+        # Invalid rewindToTurn -> 400 JSON
+        r_bad = self.client.post(
+            "/api/chat",
+            json={"sessionId": sid, "userMessage": "hello", "rewindToTurn": -1},
+        )
+        self.assertEqual(r_bad.status_code, 400)
+        self.assertIn("detail", r_bad.json())
+
 
 if __name__ == "__main__":
     unittest.main()

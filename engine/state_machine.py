@@ -10,7 +10,7 @@ try:
 except ImportError:
     from prompts import buildClarityBriefPrompt, buildQuestionPrompt, normalize_style
 
-__all__ = ["route_track", "process_turn"]
+__all__ = ["route_track", "process_turn", "rewind_session"]
 
 _CONFIG_PATH = Path(__file__).resolve().with_name("tracks.config.json")
 _DEFAULT_TRACK = "General"
@@ -307,6 +307,42 @@ def _generate_clarity_brief(
         return _fallback_clarity_brief(track_name, user_message, prior_history)
 
 
+def rewind_session(session_state: dict[str, Any], turn_index: int) -> dict[str, Any]:
+    """Rewind `session_state` back to before 0-based user turn `turn_index`."""
+    history = session_state.get("history")
+    if not isinstance(history, list):
+        history = []
+
+    target_turn = max(0, int(turn_index))
+    user_seen = 0
+    cut_index = len(history)
+    for idx, entry in enumerate(history):
+        if isinstance(entry, dict) and entry.get("role") == "user":
+            if user_seen == target_turn:
+                cut_index = idx
+                break
+            user_seen += 1
+    else:
+        target_turn = user_seen
+
+    truncated = history[:cut_index]
+    streak = 0
+    for entry in truncated:
+        if isinstance(entry, dict) and entry.get("role") == "user":
+            streak = streak + 1 if _is_high_clarity(str(entry.get("content", ""))) else 0
+
+    if target_turn == 0:
+        session_state.pop("track", None)
+
+    session_state["history"] = truncated
+    session_state["step"] = target_turn + 1
+    session_state["isComplete"] = False
+    session_state["clarityBrief"] = None
+    session_state["highClarityStreak"] = streak
+    session_state["_rewound"] = True
+    return session_state
+
+
 def process_turn(
     session_state: dict[str, Any],
     user_message: str,
@@ -332,7 +368,10 @@ def process_turn(
     session_state["track"] = track_name
 
     max_steps = int(track_config.get("maxSteps", _DEFAULT_MAX_STEPS))
-    next_step = int(session_state.get("step", 0)) + 1
+    if session_state.pop("_rewound", False):
+        next_step = max(1, int(session_state.get("step", 1)))
+    else:
+        next_step = int(session_state.get("step", 0)) + 1
 
     is_high_clarity = _is_high_clarity(user_message)
     high_clarity_streak = int(session_state.get("highClarityStreak", 0))

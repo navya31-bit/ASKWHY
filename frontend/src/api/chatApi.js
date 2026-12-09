@@ -23,11 +23,19 @@ function normalizeResponse(data) {
  * Calls the real POST /api/chat backend first and seamlessly falls back
  * to the local mock engine if the backend is unreachable (network error).
  */
-export async function sendChatTurn({ sessionId, userMessage, forceSummary = false }) {
+export async function sendChatTurn({
+  sessionId,
+  userMessage,
+  forceSummary = false,
+  style,
+  rewindToTurn,
+}) {
   const payload = {
     sessionId,
     userMessage,
     forceSummary,
+    ...(style ? { style } : {}),
+    ...(typeof rewindToTurn === 'number' ? { rewindToTurn } : {}),
   };
 
   let response;
