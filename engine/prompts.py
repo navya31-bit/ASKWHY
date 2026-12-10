@@ -18,13 +18,13 @@ VALID_STYLES = ("warm_friend", "direct_crisp", "deep_reflector")
 
 _QUESTION_STYLE_GUIDANCE = {
     "warm_friend": (
-        "Tone & Style (warm_friend): Speak like an empathetic, grounded friend using plain everyday language with zero jargon."
+        "Tone & Style (warm_friend): Speak like a caring, perceptive friend—warm, natural, and grounded in plain everyday language with zero jargon or clinical stiffness."
     ),
     "direct_crisp": (
-        "Tone & Style (direct_crisp): Keep the question short, punchy, and direct with zero fluff or filler."
+        "Tone & Style (direct_crisp): Keep the question warm yet crisp, punchy, and direct with zero fluff or filler."
     ),
     "deep_reflector": (
-        "Tone & Style (deep_reflector): Ask a gently probing question that surfaces hidden assumptions, blind spots, or unspoken trade-offs."
+        "Tone & Style (deep_reflector): Ask a warm, gently probing question that surfaces hidden assumptions, blind spots, or unspoken trade-offs."
     ),
 }
 
@@ -110,11 +110,13 @@ def buildQuestionPrompt(
         f"{resolved_history}\n\n"
         f"Latest User Message:\n{resolved_user_message}\n\n"
         "Strict Rules:\n"
-        "- Ask ONLY ONE sharp, concise follow-up question targeting the Target Dimension and Dimension Goal.\n"
+        "- Briefly reflect or acknowledge a specific detail, constraint, or feeling from the user's latest reply in a warm, natural way—avoid generic praise like 'Great point!' or 'Thanks for sharing!'.\n"
+        "- Ask ONLY ONE sharp, natural follow-up question targeting the Target Dimension and Dimension Goal (1–2 sentences total, ending in a single question).\n"
+        "- NEVER repeat questions, angles, or opening phrasing stems already used by Coach in Conversation History; vary how you phrase each turn.\n"
         "- Strictly FORBIDDEN: giving advice, recommendations, opinions, lists, frameworks, or answers.\n"
         "- Do NOT ask compound or multi-part questions.\n"
         "- Stay grounded in what the user has shared and follow the Tone & Style guidance above.\n"
-        "- Output ONLY the single question as plain text with no preamble."
+        "- Output ONLY that concise response as plain text with no preamble or labels."
     )
 
 

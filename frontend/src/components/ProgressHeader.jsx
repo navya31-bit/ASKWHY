@@ -1,4 +1,4 @@
-import { Compass, RotateCcw } from 'lucide-react';
+import { Compass, RotateCcw, PanelLeftOpen } from 'lucide-react';
 
 export default function ProgressHeader({
   track,
@@ -9,6 +9,8 @@ export default function ProgressHeader({
   hasStarted,
   onNewSession,
   isLoading,
+  isSidebarOpen,
+  onOpenSidebar,
 }) {
   const safeMax = maxSteps || 4;
   const clampedStep = Math.max(0, Math.min(step, safeMax));
@@ -19,8 +21,20 @@ export default function ProgressHeader({
   return (
     <header className="sticky top-0 z-20 shrink-0 border-b border-stone-200/80 bg-white/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-        {/* Left: Brand Logo */}
+        {/* Left: Sidebar Toggle + Brand Logo */}
         <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={onOpenSidebar}
+            aria-label="Open sidebar"
+            title="Open sidebar"
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900 cursor-pointer ${
+              isSidebarOpen ? 'lg:hidden' : ''
+            }`}
+          >
+            <PanelLeftOpen className="h-4 w-4" />
+          </button>
+
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-xs">
             <Compass className="h-4 w-4" />
           </div>

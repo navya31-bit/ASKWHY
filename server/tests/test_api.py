@@ -2,12 +2,15 @@
 
 import json
 import os
+from pathlib import Path
+import tempfile
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
+from engine.prompts import buildQuestionPrompt
 from server import llm as llm_module
 from server import sessions as sessions_module
 from server.app import app
@@ -27,12 +30,25 @@ CONTRACT_KEYS = {
 class AskWhyServerTests(unittest.TestCase):
     """Verify validation, session cap, forceSummary, schema, CORS, and resilience."""
 
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls._tmpdir = tempfile.TemporaryDirectory()
+        cls._db_path = Path(cls._tmpdir.name) / "test_askwhy.db"
+        sessions_module.set_db_path(cls._db_path)
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        sessions_module.set_db_path(None)
+        cls._tmpdir.cleanup()
+
     def setUp(self) -> None:
         sessions_module.clear_sessions()
+        sessions_module.clear_projects()
         self.client = TestClient(app)
 
     def tearDown(self) -> None:
         sessions_module.clear_sessions()
+        sessions_module.clear_projects()
 
     def _assert_contract_response(self, data: dict, *, expected_complete: bool) -> None:
         self.assertEqual(set(data.keys()), CONTRACT_KEYS)
@@ -416,6 +432,135 @@ class AskWhyServerTests(unittest.TestCase):
         )
         self.assertEqual(r_bad.status_code, 400)
         self.assertIn("detail", r_bad.json())
+
+    @patch.dict(os.environ, {"LLM_API_KEY": ""}, clear=False)
+    def test_projects_and_sessions_crud_with_sqlite_persistence(self) -> None:
+        # 1. Create two projects
+        p1_resp = self.client.post("/api/projects", json={"name": "Career 2027", "description": "Job vs grad school"})
+        self.assertEqual(p1_resp.status_code, 201)
+        p1 = p1_resp.json()
+        self.assertEqual(p1["name"], "Career 2027")
+        self.assertEqual(p1["sessionCount"], 0)
+
+        p2_resp = self.client.post("/api/projects", json={"name": "Semester Capstone"})
+        self.assertEqual(p2_resp.status_code, 201)
+        p2 = p2_resp.json()
+
+        # 2. Start chats inside project 1 and unassigned
+        c1 = self.client.post(
+            "/api/chat",
+            json={
+                "sessionId": "proj-chat-1",
+                "projectId": p1["id"],
+                "userMessage": "I don't know whether to take a job or do my master's.",
+            },
+        )
+        self.assertEqual(c1.status_code, 200)
+
+        c2 = self.client.post(
+            "/api/chat",
+            json={
+                "sessionId": "proj-chat-2",
+                "projectId": p1["id"],
+                "userMessage": "Should I negotiate equity or base salary?",
+            },
+        )
+        self.assertEqual(c2.status_code, 200)
+        c2_summary = self.client.post(
+            "/api/chat",
+            json={"sessionId": "proj-chat-2", "userMessage": "", "forceSummary": True},
+        )
+        self.assertEqual(c2_summary.status_code, 200)
+        self.assertTrue(c2_summary.json()["isComplete"])
+
+        c3 = self.client.post(
+            "/api/chat",
+            json={
+                "sessionId": "unassigned-chat",
+                "userMessage": "I feel burned out balancing college and side projects.",
+            },
+        )
+        self.assertEqual(c3.status_code, 200)
+
+        # 3. Verify project session counts & filtering
+        projects_list = self.client.get("/api/projects").json()["projects"]
+        counts = {item["id"]: item["sessionCount"] for item in projects_list}
+        self.assertEqual(counts[p1["id"]], 2)
+        self.assertEqual(counts[p2["id"]], 0)
+
+        p1_sessions = self.client.get(f"/api/sessions?projectId={p1['id']}").json()["sessions"]
+        self.assertEqual({s["id"] for s in p1_sessions}, {"proj-chat-1", "proj-chat-2"})
+
+        unassigned = self.client.get("/api/sessions?projectId=__unassigned__").json()["sessions"]
+        self.assertEqual([s["id"] for s in unassigned], ["unassigned-chat"])
+
+        # 4. Rename project and rename/move session
+        p1_upd = self.client.patch(f"/api/projects/{p1['id']}", json={"name": "Career Decisions"})
+        self.assertEqual(p1_upd.status_code, 200)
+        self.assertEqual(p1_upd.json()["name"], "Career Decisions")
+
+        s_upd = self.client.patch(
+            "/api/sessions/proj-chat-1",
+            json={"title": "Job vs Master's Deep Dive", "projectId": p2["id"]},
+        )
+        self.assertEqual(s_upd.status_code, 200)
+        self.assertEqual(s_upd.json()["title"], "Job vs Master's Deep Dive")
+        self.assertEqual(s_upd.json()["projectId"], p2["id"])
+
+        # 5. Simulate server restart by resetting SQLite connection + clearing in-memory cache
+        sessions_module.set_db_path(self._db_path)
+
+        # Verify persisted projects, sessions, messages, and clarityBrief survive restart
+        all_sessions = self.client.get("/api/sessions").json()["sessions"]
+        self.assertEqual(len(all_sessions), 3)
+
+        detail_complete = self.client.get("/api/sessions/proj-chat-2").json()
+        self.assertTrue(detail_complete["isComplete"])
+        self.assertIsNotNone(detail_complete["clarityBrief"])
+        self.assertGreaterEqual(len(detail_complete["messages"]), 4)
+
+        detail_renamed = self.client.get("/api/sessions/proj-chat-1").json()
+        self.assertEqual(detail_renamed["title"], "Job vs Master's Deep Dive")
+        self.assertEqual(detail_renamed["projectId"], p2["id"])
+
+        # Continuing a hydrated session after restart advances from step 1 -> step 2
+        cont = self.client.post(
+            "/api/chat",
+            json={
+                "sessionId": "proj-chat-1",
+                "userMessage": "Maybe I want more time to decide.",
+            },
+        )
+        self.assertEqual(cont.status_code, 200)
+        self.assertEqual(cont.json()["step"], 2)
+
+        # 6. Delete a project (chats become unassigned) and delete a session
+        del_proj = self.client.delete(f"/api/projects/{p2['id']}")
+        self.assertEqual(del_proj.status_code, 200)
+        after_proj_del = self.client.get("/api/sessions/proj-chat-1").json()
+        self.assertIsNone(after_proj_del["projectId"])
+
+        del_sess = self.client.delete("/api/sessions/unassigned-chat")
+        self.assertEqual(del_sess.status_code, 200)
+        self.assertEqual(self.client.get("/api/sessions/unassigned-chat").status_code, 404)
+
+    def test_question_prompt_encourages_warm_non_repetitive_followups(self) -> None:
+        prompt = buildQuestionPrompt(
+            track="Career Decision",
+            step=2,
+            maxSteps=6,
+            dimension="Core Trade-offs",
+            dimensionGoal="Identify what feels hardest to sacrifice.",
+            history=[
+                {"role": "user", "content": "I am torn between a job offer and a master's degree."},
+                {"role": "assistant", "content": "What deadline or constraint feels hardest to ignore right now?"},
+            ],
+            userMessage="I have to reply to the job offer by Friday, and I feel anxious about losing income.",
+            style="warm_friend",
+        )
+        self.assertIn("NEVER repeat", prompt)
+        self.assertIn("warm", prompt.lower())
+        self.assertIn("Friday", prompt)
 
 
 if __name__ == "__main__":

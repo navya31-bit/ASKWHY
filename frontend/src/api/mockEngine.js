@@ -1,3 +1,5 @@
+import { localGetSessionDetail } from './workspaceStore.js';
+
 const MAX_STEPS = 4;
 
 const SCENARIOS = {
@@ -34,6 +36,8 @@ const SCENARIOS = {
           nuance && history.length > 1
             ? `Balancing immediate career momentum and financial independence against deeper specialization—especially given your reflection: "${truncate(nuance, 110)}".`
             : 'Balancing immediate financial independence and industry momentum against structured depth and long-term specialization.',
+        recommendedPath:
+          'Commit to a 14-day comparison sprint anchored on your 18-month non-negotiables—favoring the path that keeps your longer-term optionality open without straining your financial runway.',
         nextSteps: [
           'Write down your top 2 non-negotiables for the next 18 months (e.g., income floor, technical depth, mentorship) and score both paths against them.',
           'Have two 20-minute informational chats: one with someone 2 years into the job you want, and one with a current master’s student in your target program.',
@@ -88,6 +92,8 @@ const SCENARIOS = {
           nuance && history.length > 1
             ? `Choosing between ambition and reliable execution, shaped by your point: "${truncate(nuance, 110)}".`
             : 'Pull between the novelty/ambition of one concept and the clarity/shippability of the other under semester deadlines.',
+        recommendedPath:
+          'Run a 48-hour steel-thread spike on the riskiest assumption in your top idea; if it clicks, lock a tight 3-flow v1 scope and ship it cleanly.',
         nextSteps: [
           'Spend 48 hours building a "steel-thread" prototype of the riskiest assumption in your top contender—no UI polish, just proof it works.',
           'Define a strict v1 milestone (3 core user flows max) and move every extra idea into a "Post-Demo Backlog".',
@@ -142,6 +148,8 @@ const SCENARIOS = {
           nuance && history.length > 1
             ? `Internal drive to keep building alongside finite bandwidth—highlighted by: "${truncate(nuance, 110)}".`
             : 'Fear of losing momentum on side projects colliding with genuine cognitive and physical exhaustion from carrying too many active fronts.',
+        recommendedPath:
+          'Adopt a 14-day Single-Thread Rule: protect coursework and recovery first, pause secondary side projects guilt-free, and cap creative building to one bounded weekly block.',
         nextSteps: [
           'Declare a 14-day "Single-Thread Rule": keep college essentials active, pause all but ONE side project, and archive the rest guilt-free.',
           'Block two protected, zero-screen recovery windows this week before scheduling any project sprint hours.',
@@ -184,6 +192,8 @@ const SCENARIOS = {
           nuance && history.length > 1
             ? `Weighing competing priorities and uncertainty, centered on: "${truncate(nuance, 110)}".`
             : 'Desire for certainty before acting versus the reality that clarity usually comes from a small, concrete test.',
+        recommendedPath:
+          'Stop trying to solve the entire decision abstractly—design a single 48-hour micro-experiment around your biggest unknown and let real feedback guide your next step.',
         nextSteps: [
           'Write down the two realistic options side by side and circle the single biggest unknown holding you back from choosing.',
           'Design one 48-hour micro-experiment (a conversation, prototype, or boundary trial) to test that unknown directly.',
@@ -253,6 +263,23 @@ export async function runMockChat({
       const key = detectScenarioKey(trimmed);
       session.key = key;
       session.scenario = SCENARIOS[key];
+    }
+  }
+
+  if (!session) {
+    const persisted = localGetSessionDetail(sessionId);
+    if (persisted && Array.isArray(persisted.messages) && persisted.messages.length > 0) {
+      const userHistory = persisted.messages
+        .filter((m) => m.role === 'user')
+        .map((m) => m.content);
+      const key = detectScenarioKey(userHistory[0] || trimmed);
+      session = {
+        key,
+        scenario: SCENARIOS[key],
+        step: Number(persisted.step || userHistory.length || 0),
+        history: userHistory,
+      };
+      sessions.set(sessionId, session);
     }
   }
 

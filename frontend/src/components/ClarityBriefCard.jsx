@@ -1,5 +1,55 @@
 import { useState } from 'react';
-import { Check, Copy, Target, Scale, ListChecks, Sparkles, Columns3 } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  Download,
+  Target,
+  Scale,
+  ListChecks,
+  Sparkles,
+  Columns3,
+  Route,
+} from 'lucide-react';
+
+function buildBriefMarkdown({ brief, track, comparison, nextSteps, recommendedPath }) {
+  const lines = [
+    `# AskWhy Clarity Brief${track ? ` — ${track}` : ''}`,
+    '',
+    '## Goal',
+    brief.goal || '',
+    '',
+    '## Core Tension',
+    brief.tension || '',
+  ];
+
+  if (recommendedPath) {
+    lines.push('', '## Recommended Path', recommendedPath);
+  }
+
+  if (comparison.length >= 2) {
+    lines.push(
+      '',
+      '## Option Comparison',
+      '| Option | Upside | Trade-off | Best When |',
+      '| --- | --- | --- | --- |',
+      ...comparison.map(
+        (row) =>
+          `| ${row.option.replace(/\|/g, '\\|')} | ${row.upside.replace(/\|/g, '\\|')} | ${row.tradeOff.replace(/\|/g, '\\|')} | ${row.bestWhen.replace(/\|/g, '\\|')} |`
+      )
+    );
+  }
+
+  if (nextSteps.length > 0) {
+    lines.push(
+      '',
+      '## Next Steps',
+      ...nextSteps.map((step, i) => `${i + 1}. ${step}`)
+    );
+  }
+
+  lines.push('');
+  return lines.join('\n');
+}
 
 export default function ClarityBriefCard({ brief, track }) {
   const [copied, setCopied] = useState(false);
@@ -7,6 +57,8 @@ export default function ClarityBriefCard({ brief, track }) {
   if (!brief) return null;
 
   const nextSteps = Array.isArray(brief.nextSteps) ? brief.nextSteps : [];
+  const recommendedPath =
+    typeof brief.recommendedPath === 'string' ? brief.recommendedPath.trim() : '';
   const comparison = Array.isArray(brief.comparison)
     ? brief.comparison.filter(
         (item) => item && item.option && item.upside && item.tradeOff && item.bestWhen
@@ -18,11 +70,12 @@ export default function ClarityBriefCard({ brief, track }) {
     const lines = [
       `ASKWHY CLARITY BRIEF${track ? ` — ${track}` : ''}`,
       '',
-      `GOAL`,
+      'GOAL',
       brief.goal || '',
       '',
-      `CORE TENSION`,
+      'CORE TENSION',
       brief.tension || '',
+      ...(recommendedPath ? ['', 'RECOMMENDED PATH', recommendedPath] : []),
       ...(hasComparison
         ? [
             '',
@@ -34,7 +87,7 @@ export default function ClarityBriefCard({ brief, track }) {
           ]
         : []),
       '',
-      `NEXT STEPS`,
+      'NEXT STEPS',
       ...nextSteps.map((step, i) => `${i + 1}. ${step}`),
     ];
 
@@ -43,7 +96,6 @@ export default function ClarityBriefCard({ brief, track }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback for restricted clipboard contexts
       const textarea = document.createElement('textarea');
       textarea.value = lines.join('\n');
       textarea.style.position = 'fixed';
@@ -57,13 +109,36 @@ export default function ClarityBriefCard({ brief, track }) {
     }
   };
 
+  const handleDownloadMarkdown = () => {
+    const markdown = buildBriefMarkdown({
+      brief,
+      track,
+      comparison,
+      nextSteps,
+      recommendedPath,
+    });
+    const slug = (track || 'clarity-brief')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `askwhy-${slug || 'clarity-brief'}.md`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <section
       aria-label="Clarity Brief"
       className="mt-4 overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-sm"
     >
       {/* Card Header */}
-      <div className="flex items-center justify-between gap-3 border-b border-emerald-100 bg-emerald-50/70 px-5 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-100 bg-emerald-50/70 px-5 py-3.5">
         <div className="flex items-center gap-2">
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-white">
             <Sparkles className="h-4 w-4" />
@@ -74,27 +149,38 @@ export default function ClarityBriefCard({ brief, track }) {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={handleCopy}
-          className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all cursor-pointer ${
-            copied
-              ? 'border-emerald-300 bg-emerald-600 text-white'
-              : 'border-emerald-200 bg-white text-emerald-800 hover:bg-emerald-100/70'
-          }`}
-        >
-          {copied ? (
-            <>
-              <Check className="h-3.5 w-3.5" />
-              <span>Copied!</span>
-            </>
-          ) : (
-            <>
-              <Copy className="h-3.5 w-3.5" />
-              <span>Copy Brief</span>
-            </>
-          )}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleDownloadMarkdown}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-medium text-emerald-800 transition-colors hover:bg-emerald-100/70 cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Download .md</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleCopy}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all cursor-pointer ${
+              copied
+                ? 'border-emerald-300 bg-emerald-600 text-white'
+                : 'border-emerald-200 bg-white text-emerald-800 hover:bg-emerald-100/70'
+            }`}
+          >
+            {copied ? (
+              <>
+                <Check className="h-3.5 w-3.5" />
+                <span>Copied!</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3.5 w-3.5" />
+                <span>Copy Brief</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Card Body */}
@@ -120,6 +206,19 @@ export default function ClarityBriefCard({ brief, track }) {
             {brief.tension}
           </p>
         </div>
+
+        {/* Recommended Path (rendered when present in brief) */}
+        {recommendedPath && (
+          <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/60 p-3.5">
+            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-indigo-700">
+              <Route className="h-3.5 w-3.5 text-indigo-600" />
+              <span>Recommended Path</span>
+            </div>
+            <p className="mt-1.5 text-sm leading-relaxed font-medium text-indigo-950">
+              {recommendedPath}
+            </p>
+          </div>
+        )}
 
         {/* Option Comparison Matrix (rendered when 2+ options are present) */}
         {hasComparison && (
