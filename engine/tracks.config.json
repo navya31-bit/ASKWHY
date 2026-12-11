@@ -29,37 +29,37 @@
           "step": 1,
           "name": "Context & Constraints",
           "goal": "Surface the concrete options, deadlines, and non-negotiable constraints shaping the decision.",
-          "fallbackQuestion": "What specific options are on the table right now, and what constraint feels hardest to ignore?"
+          "fallbackQuestion": "What are the main choices on your plate right now, and is there a deadline or practical detail weighing on you most?"
         },
         {
           "step": 2,
           "name": "Core Trade-offs",
           "goal": "Identify what the user is willing or unwilling to sacrifice across their options.",
-          "fallbackQuestion": "If you had to choose today, what feels harder to give up: immediate stability or longer-term growth?"
+          "fallbackQuestion": "If you had to pick today, what would feel hardest to walk away from—stability right now or room to grow later?"
         },
         {
           "step": 3,
           "name": "Hidden Risk & Regret",
           "goal": "Uncover the biggest underlying fear, downside risk, or future regret driving hesitation.",
-          "fallbackQuestion": "Looking back a year from now, which path carries the risk you would regret not testing?"
+          "fallbackQuestion": "Looking ahead a year from now, which choice would make you wonder 'what if I had tried the other one?'"
         },
         {
           "step": 4,
           "name": "Options & Trade-offs",
           "goal": "Explore practical middle-ground options, finances, or reversibility across paths.",
-          "fallbackQuestion": "Is there a smaller or more reversible version of one of these options you could try first?"
+          "fallbackQuestion": "Is there a smaller, low-stakes way to test one of these paths before going all in?"
         },
         {
           "step": 5,
           "name": "Next Step",
           "goal": "Distill the smallest reversible experiment or conversation that unlocks clarity.",
-          "fallbackQuestion": "What is one low-cost step or conversation you could have this week to test your biggest assumption?"
+          "fallbackQuestion": "Who is one person you could talk to—or one small step you could take—this week to clear up your biggest question mark?"
         },
         {
           "step": 6,
           "name": "Readiness Check",
           "goal": "Surface any final hesitation or missing piece before committing to your next move.",
-          "fallbackQuestion": "As you picture taking that step this week, what one nagging doubt still holds you back?"
+          "fallbackQuestion": "When you picture taking that step this week, what quiet hesitation is still tugging at you?"
         }
       ]
     },
@@ -198,37 +198,37 @@
           "step": 1,
           "name": "Core Question",
           "goal": "Clarify what is actually at stake beneath the surface of the user's dilemma.",
-          "fallbackQuestion": "What feels like the real question underneath everything you're weighing right now?"
+          "fallbackQuestion": "What is the main thing making this feel hard to call right now?"
         },
         {
           "step": 2,
           "name": "Assumptions & Constraints",
           "goal": "Surface unexamined beliefs or self-imposed limits narrowing the user's options.",
-          "fallbackQuestion": "Which constraint in this situation is truly fixed, and which one are you assuming can't be changed?"
+          "fallbackQuestion": "What feels genuinely set in stone here—like budget, timing, or who's involved—and where do you actually have some wiggle room?"
         },
         {
           "step": 3,
           "name": "Biggest Risk",
           "goal": "Identify the primary downside or emotional barrier keeping the user stuck.",
-          "fallbackQuestion": "What is the worst plausible outcome you're trying to avoid, and how recoverable would it actually be?"
+          "fallbackQuestion": "If one choice turns out less ideal than you hoped, what are you actually worried would happen?"
         },
         {
           "step": 4,
           "name": "Options & Trade-offs",
           "goal": "Compare the concrete paths available and what each one demands from you.",
-          "fallbackQuestion": "Between the main paths in front of you, which trade-off feels easiest to live with six months from now?"
+          "fallbackQuestion": "Looking at the paths in front of you, which one feels closer to the kind of week or experience you actually want?"
         },
         {
           "step": 5,
           "name": "Next Step",
           "goal": "Converge on one grounded next move to gain clarity through action.",
-          "fallbackQuestion": "What is one concrete thing you can do or clarify in the next 24 hours to move forward?"
+          "fallbackQuestion": "What is one small thing you could check or decide today that would take some pressure off?"
         },
         {
           "step": 6,
           "name": "Readiness Check",
           "goal": "Do a final check on what still feels fuzzy before pulling everything together.",
-          "fallbackQuestion": "Before we pull this together, is there any piece of the situation you haven't said out loud yet?"
+          "fallbackQuestion": "Before we wrap this up into a clear plan, is there anything else on your mind that we haven't touched on yet?"
         }
       ]
     }

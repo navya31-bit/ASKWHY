@@ -269,6 +269,85 @@ def _fallback_clarity_brief(
     }
 
 
+def _extract_topic_snippet(messages: list[str]) -> str:
+    """Extract a short, natural topic phrase from the user's substantive messages."""
+    for text in messages:
+        cleaned = re.sub(r"\s+", " ", (text or "").strip())
+        if not cleaned:
+            continue
+        words = re.findall(r"[a-zA-Z0-9']+", cleaned)
+        if len(words) < 4:
+            continue
+        lower = cleaned.lower()
+        if len(words) < 8 and any(phrase in lower for phrase in _LOW_CLARITY_PHRASES):
+            continue
+        snippet = re.sub(
+            r"^(?:i am|i'm|i feel|i don't know|i dont know|not sure|trying to decide|help me)\s+",
+            "",
+            cleaned,
+            flags=re.IGNORECASE,
+        ).strip(" .?!\"'")
+        if len(snippet) > 65:
+            snippet = snippet[:64].rsplit(" ", 1)[0].strip()
+        if snippet:
+            return snippet[0].lower() + snippet[1:] if len(snippet) > 1 else snippet.lower()
+    return ""
+
+
+def _personalize_fallback_question(
+    fallback_question: str,
+    step: int,
+    prior_history: list[dict[str, str]] | None,
+    user_message: str,
+) -> str:
+    """Adapt a fallback question naturally to the user's topic without repeating prior turns."""
+    prior = prior_history or []
+    user_messages = [
+        str(entry.get("content", "")).strip()
+        for entry in prior
+        if isinstance(entry, dict) and entry.get("role") == "user"
+    ]
+    if user_message and user_message.strip():
+        user_messages.append(user_message.strip())
+
+    prior_questions = {
+        str(entry.get("content", "")).strip().lower()
+        for entry in prior
+        if isinstance(entry, dict) and entry.get("role") == "assistant"
+    }
+
+    options = _extract_comparison_options(user_messages)
+    topic = _extract_topic_snippet(user_messages)
+    candidate = fallback_question
+
+    if len(options) >= 2:
+        opt_a = options[0]["option"]
+        opt_b = options[1]["option"]
+        step_templates = {
+            1: f"Between {opt_a} and {opt_b}, what is the biggest detail—like timing, budget, or vibe—making this a tough call?",
+            2: f"If you had to pick between {opt_a} and {opt_b} today, which one would feel harder to walk away from?",
+            3: f"Picture yourself a few months from now: which choice between {opt_a} and {opt_b} feels like it would carry the bigger 'what if'?",
+            4: f"Is there a way to test or blend the best parts of {opt_a} and {opt_b} on a smaller scale first?",
+            5: f"What one quick conversation or check-in this week would make choosing between {opt_a} and {opt_b} much clearer?",
+            6: f"Before we pull this together, is there any quiet doubt about {opt_a} or {opt_b} you haven't mentioned yet?",
+        }
+        candidate = step_templates.get(step, fallback_question)
+    elif topic:
+        step_templates = {
+            1: f"When you think about {topic}, what detail feels most up in the air right now?",
+            2: f"With {topic}, what matters most to you right now—keeping things simple and comfortable, or pushing for something bigger?",
+            3: f"If {topic} doesn't go quite as smoothly as you'd like, what part are you most worried about?",
+            4: f"Looking at your real time and energy right now, what feels most doable for {topic}?",
+            5: f"What is one small step you could take in the next couple of days to move {topic} forward?",
+            6: f"Before we wrap up a plan for {topic}, is there anything else on your mind we haven't touched on yet?",
+        }
+        candidate = step_templates.get(step, fallback_question)
+
+    if candidate.strip().lower() in prior_questions:
+        return fallback_question
+    return candidate
+
+
 def _generate_question(
     prompt: str,
     fallback_question: str,
@@ -413,7 +492,13 @@ def process_turn(
             userMessage=user_message,
             style=resolved_style,
         )
-        bot_message = _generate_question(prompt, dimension_cfg["fallbackQuestion"], llm_fn)
+        fallback_q = _personalize_fallback_question(
+            dimension_cfg["fallbackQuestion"],
+            effective_step,
+            prior_history,
+            user_message,
+        )
+        bot_message = _generate_question(prompt, fallback_q, llm_fn)
         clarity_brief = None
         dimension_name = dimension_cfg["name"]
 

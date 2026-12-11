@@ -562,6 +562,63 @@ class AskWhyServerTests(unittest.TestCase):
         self.assertIn("warm", prompt.lower())
         self.assertIn("Friday", prompt)
 
+    @patch.dict(os.environ, {"LLM_API_KEY": ""}, clear=False)
+    def test_topic_aware_fallback_adapts_to_user_topic_without_repetition(self) -> None:
+        sid = "trip-spot-fallback"
+        r1 = self.client.post(
+            "/api/chat",
+            json={
+                "sessionId": sid,
+                "userMessage": "I'm choosing a trip spot between Goa or Pondicherry for December.",
+            },
+        )
+        self.assertEqual(r1.status_code, 200)
+        q1 = r1.json()["botMessage"]
+        self.assertTrue("Goa" in q1 and "Pondicherry" in q1)
+
+        r2 = self.client.post(
+            "/api/chat",
+            json={
+                "sessionId": sid,
+                "userMessage": "maybe",
+            },
+        )
+        self.assertEqual(r2.status_code, 200)
+        q2 = r2.json()["botMessage"]
+        self.assertNotEqual(q1, q2)
+        self.assertTrue("Goa" in q2 and "Pondicherry" in q2)
+
+    def test_llm_recovers_from_retired_model_404_and_logs_warning(self) -> None:
+        calls: list[str] = []
+
+        class RetiredThenWorkingModels:
+            def generate_content(self, model: str, contents: str):
+                calls.append(model)
+                if model == "gemini-2.5-flash-lite":
+                    raise RuntimeError("404 NOT_FOUND. This model models/gemini-2.5-flash-lite is no longer available.")
+                return SimpleNamespace(text="What kind of trip vibe sounds best to you right now?")
+
+        fake_genai = SimpleNamespace(
+            Client=lambda api_key, **kwargs: SimpleNamespace(models=RetiredThenWorkingModels())
+        )
+
+        with (
+            patch.dict(
+                os.environ,
+                {"LLM_API_KEY": "fake-live-key", "LLM_MODEL": "gemini-2.5-flash-lite"},
+                clear=False,
+            ),
+            patch.object(llm_module, "genai", fake_genai),
+            self.assertLogs(llm_module.logger, level="WARNING") as captured_logs,
+        ):
+            fn = llm_module.get_llm_fn()
+            self.assertIsNotNone(fn)
+            reply = fn("hello")
+            self.assertEqual(reply, "What kind of trip vibe sounds best to you right now?")
+
+        self.assertEqual(calls, ["gemini-2.5-flash-lite", "gemini-3.5-flash-lite"])
+        self.assertTrue(any("404" in msg for msg in captured_logs.output))
+
 
 if __name__ == "__main__":
     unittest.main()

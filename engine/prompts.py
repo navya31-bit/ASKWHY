@@ -110,6 +110,7 @@ def buildQuestionPrompt(
         f"{resolved_history}\n\n"
         f"Latest User Message:\n{resolved_user_message}\n\n"
         "Strict Rules:\n"
+        "- Adapt directly to the user's actual topic and words (e.g., trip spots, a project, a job choice, or a relationship)—speak naturally in their context instead of using heavy, generic coaching jargon like 'constraints', 'reversibility', 'stake', or 'trade-offs'.\n"
         "- Briefly reflect or acknowledge a specific detail, constraint, or feeling from the user's latest reply in a warm, natural way—avoid generic praise like 'Great point!' or 'Thanks for sharing!'.\n"
         "- Ask ONLY ONE sharp, natural follow-up question targeting the Target Dimension and Dimension Goal (1–2 sentences total, ending in a single question).\n"
         "- NEVER repeat questions, angles, or opening phrasing stems already used by Coach in Conversation History; vary how you phrase each turn.\n"
